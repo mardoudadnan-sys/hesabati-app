@@ -45,6 +45,12 @@ jobs:
           mkdir -p apk-src/app/src/main/res/values
           mkdir -p apk-src/app/src/main/res/mipmap-mdpi apk-src/app/src/main/res/mipmap-hdpi apk-src/app/src/main/res/mipmap-xhdpi apk-src/app/src/main/res/mipmap-xxhdpi apk-src/app/src/main/res/mipmap-xxxhdpi
 
+          cat << 'EOF' > apk-src/gradle.properties
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          org.gradle.jvmargs=-Xmx2g
+          EOF
+
           cat << 'EOF' > apk-src/settings.gradle
           rootProject.name = "Hesabati"
           include ':app'
@@ -53,7 +59,7 @@ jobs:
           cat << 'EOF' > apk-src/build.gradle
           buildscript {
             repositories { google(); mavenCentral() }
-            dependencies { classpath 'com.android.tools.build:gradle:8.5.2' }
+            dependencies { classpath 'com.android.tools.build:gradle:8.3.2' }
           }
           allprojects {
             repositories { google(); mavenCentral() }
@@ -82,7 +88,7 @@ jobs:
             }
           }
           dependencies {
-            implementation 'androidx.appcompat:appcompat:1.7.0'
+            implementation 'androidx.appcompat:appcompat:1.6.1'
           }
           EOF
 
@@ -170,12 +176,12 @@ jobs:
           set -e
           cd apk-src
           if command -v gradle >/dev/null 2>&1; then
-            gradle assembleDebug --no-daemon
+            gradle assembleDebug --no-daemon --stacktrace
           else
             GRADLE_VER="8.7"
             curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp/gradle
-            /tmp/gradle/gradle-${GRADLE_VER}/bin/gradle assembleDebug --no-daemon
+            /tmp/gradle/gradle-${GRADLE_VER}/bin/gradle assembleDebug --no-daemon --stacktrace
           fi
 
       - name: Prepare APK artifact
