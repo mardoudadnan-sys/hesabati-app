@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Crect x='14' y='18' width='36' height='28' rx='6' fill='%23ffffff'/%3E%3Cpath d='M36 27h14v10H36a5 5 0 0 1 0-10z' fill='%23ccfbf1'/%3E%3Ccircle cx='40' cy='32' r='2.5' fill='%230f766e'/%3E%3Cpath d='M20 14h24' stroke='%2399f6e4' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>حساباتي</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #0d5e58;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --in: #16a34a;
+      --out: #dc2626;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      text-align: center;
+    }
+    .stat-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 1.05rem; font-weight: 700; }
+    .stat-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; direction: ltr; }
+
+    .balance-card {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      text-align: center;
+    }
+    .balance-card .stat-label { color: #ccfbf1; }
+    .balance-card .big-syp { font-size: 1.7rem; font-weight: 800; margin: 6px 0; }
+    .balance-card .big-usd { font-size: 1.15rem; color: #99f6e4; direction: ltr; }
+
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      background: #fff;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .usd-preview {
+      margin-top: 8px;
+      padding: 10px;
+      background: #f0fdfa;
+      border: 1px dashed var(--primary);
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-danger { background: #fee2e2; color: var(--out); border: 1px solid #fecaca; }
+
+    .tx-item, .person-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .tx-item:last-child, .person-item:last-child { border-bottom: none; }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-title { font-weight: 700; font-size: 0.98rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      margin-right: 6px;
+      font-weight: 600;
+    }
+    .tx-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .tx-amounts { text-align: left; white-space: nowrap; }
+    .tx-syp { font-weight: 700; font-size: 0.98rem; }
+    .tx-usd { font-size: 0.82rem; color: var(--muted); direction: ltr; }
+    .text-in { color: var(--in); }
+    .text-out { color: var(--out); }
+
+    .actions-col { display: flex; flex-direction: column; gap: 4px; }
+    .icon-btn, .small-btn {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: #334155;
+      width: auto;
+      padding: 5px 9px;
+      margin: 0;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 66px;
+      z-index: 20;
+    }
+    nav button {
+      margin: 0;
+      background: none;
+      color: var(--muted);
+      border-radius: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    nav button.active { color: var(--primary); }
+    nav span.icon { font-size: 1.15rem; }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      header, nav, .no-print, .actions-col, .toast { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .page { display: none !important; }
+      #page-statement { display: block !important; }
+      .card { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="brand-icon" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="16" width="44" height="34" rx="8" fill="#ffffff"/>
+      <path d="M38 27h16v12H38a6 6 0 0 1 0-12z" fill="#ccfbf1"/>
+      <circle cx="43" cy="33" r="3" fill="#0f766e"/>
+      <path d="M18 11h28" stroke="#99f6e4" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </span>
+  <span>حساباتي</span>
+</header>
+
+<div class="container">
+  <!-- الرئيسية -->
+  <section id="page-home" class="page active">
+    <div class="card balance-card">
+      <div class="stat-label">الرصيد الصافي الحالي</div>
+      <div class="big-syp" id="home-balance-syp">0 ل.س</div>
+      <div class="big-usd" id="home-balance-usd">$0.00</div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الوارد (لك)</div>
+        <div class="stat-val text-in" id="home-in-syp">0 ل.س</div>
+        <div class="stat-sub" id="home-in-usd">$0.00</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الصادر (عليك)</div>
+        <div class="stat-val text-out" id="home-out-syp">0 ل.س</div>
+        <div class="stat-sub" id="home-out-usd">$0.00</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div style="font-weight:700; margin-bottom:6px;">صافي حسب التصنيف</div>
+      <div class="cat-grid">
+        <div class="stat-box">
+          <div class="stat-label">مصاريف شخصية</div>
+          <div class="stat-val" id="cat-personal-syp">0</div>
+          <div class="stat-sub" id="cat-personal-usd">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ديون وسلف</div>
+          <div class="stat-val" id="cat-debts-syp">0</div>
+          <div class="stat-sub" id="cat-debts-usd">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">أعمال</div>
+          <div class="stat-val" id="cat-business-syp">0</div>
+          <div class="stat-sub" id="cat-business-usd">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:6px;">آخر الحركات</div>
+      <div id="home-recent"></div>
+    </div>
+  </section>
+
+  <!-- إضافة / تعديل حركة -->
+  <section id="page-add" class="page">
+    <div class="card">
+      <h3 style="margin-top:0;" id="form-title">تسجيل حركة جديدة</h3>
+      <input type="hidden" id="tx-edit-id" />
+
+      <div class="row-2">
+        <div>
+          <label>نوع الحركة</label>
+          <select id="tx-type">
+            <option value="in">وارد / قبض / لك (+)</option>
+            <option value="out">صادر / دفع / عليك (-)</option>
+          </select>
+        </div>
+        <div>
+          <label>التصنيف</label>
+          <select id="tx-category">
+            <option value="personal">مصاريف شخصية</option>
+            <option value="debts">ديون وسلف</option>
+            <option value="business">أعمال</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>المبلغ (ل.س)</label>
+          <input type="number" id="tx-syp" placeholder="مثال: 150000" min="0" step="any" />
+        </div>
+        <div>
+          <label>سعر الصرف ($)</label>
+          <input type="number" id="tx-rate" placeholder="مثال: 11500" min="1" step="any" />
+        </div>
+      </div>
+
+      <div class="usd-preview" id="tx-usd-preview">المعادل: $0.00</div>
+
+      <label>الجهة / الشخص / البيان</label>
+      <input type="text" id="tx-party" list="party-suggestions" placeholder="مثال: راتب، أحمد، سلفة، مصاريف..." />
+      <datalist id="party-suggestions"></datalist>
+
+      <label>التاريخ</label>
+      <input type="date" id="tx-date" />
+
+      <label>ملاحظات (اختياري)</label>
+      <textarea id="tx-note" rows="2" placeholder="أي تفاصيل إضافية..."></textarea>
+
+      <button class="btn-primary" id="save-tx-btn" onclick="saveTransaction()">حفظ الحركة</button>
+      <button class="btn-outline" id="cancel-edit-btn" style="display:none;" onclick="resetForm()">إلغاء التعديل</button>
+    </div>
+  </section>
+
+  <!-- دفتر الأشخاص -->
+  <section id="page-people" class="page">
+    <div class="card">
+      <h3 style="margin-top:0;">دفتر الأشخاص وأرصدة الديون</h3>
+      <input type="text" id="people-search" placeholder="ابحث عن شخص أو جهة..." oninput="renderPeople()" />
+      <div id="people-list" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <!-- كشف الحساب -->
+  <section id="page-statement" class="page">
+    <div class="card no-print">
+      <div class="row-2">
+        <div>
+          <label style="margin-top:0;">النوع</label>
+          <select id="filter-type" onchange="renderStatement()">
+            <option value="all">الكل</option>
+            <option value="in">وارد فقط</option>
+            <option value="out">صادر فقط</option>
+          </select>
+        </div>
+        <div>
+          <label style="margin-top:0;">التصنيف</label>
+          <select id="filter-category" onchange="renderStatement()">
+            <option value="all">كل التصنيفات</option>
+            <option value="personal">مصاريف شخصية</option>
+            <option value="debts">ديون وسلف</option>
+            <option value="business">أعمال</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>من تاريخ</label>
+          <input type="date" id="filter-from" onchange="renderStatement()" />
+        </div>
+        <div>
+          <label>إلى تاريخ</label>
+          <input type="date" id="filter-to" onchange="renderStatement()" />
+        </div>
+      </div>
+
+      <label>بحث (شخص / بيان / ملاحظة)</label>
+      <input type="text" id="filter-text" placeholder="ابحث..." oninput="renderStatement()" />
+
+      <div class="row-2">
+        <button class="btn-outline" onclick="resetStatementFilters()">مسح الفلاتر</button>
+        <button class="btn-primary" onclick="window.print()">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">كشف الحساب</h3>
+      <div id="statement-summary" style="font-size:0.9rem; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px;"></div>
+      <div id="statement-list"></div>
+    </div>
+  </section>
+
+  <!-- الإعدادات -->
+  <section id="page-settings" class="page">
+    <div class="card">
+      <h3 style="margin-top:0;">سعر الصرف الافتراضي</h3>
+      <label>آخر سعر صرف للدولار (ل.س)</label>
+      <input type="number" id="default-rate" placeholder="مثال: 11500" />
+      <button class="btn-primary" onclick="saveDefaultRate()">حفظ سعر الصرف</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">النسخ الاحتياطي (محلي)</h3>
+      <button class="btn-outline" onclick="exportBackup()">تصدير نسخة احتياطية (JSON)</button>
+      <label style="margin-top:14px;">استيراد نسخة احتياطية</label>
+      <input type="file" id="import-file" accept=".json" onchange="importBackup(event)" />
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0; color:var(--out);">مسح البيانات</h3>
+      <button class="btn-danger" onclick="clearAllData()">حذف جميع الحركات</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav>
+  <button class="active" onclick="showPage('home', this)"><span class="icon">🏠</span>الرئيسية</button>
+  <button onclick="showPage('add', this)"><span class="icon">➕</span>حركة</button>
+  <button onclick="showPage('people', this)"><span class="icon">👥</span>الأشخاص</button>
+  <button onclick="showPage('statement', this)"><span class="icon">📄</span>الكشف</button>
+  <button onclick="showPage('settings', this)"><span class="icon">⚙️</span>الإعدادات</button>
+</nav>
+
+<script>
+  const STORAGE_KEY = 'hesabati_tx_v3';
+  const RATE_KEY = 'hesabati_default_rate_v3';
+
+  const CATEGORY_LABELS = {
+    personal: 'مصاريف شخصية',
+    debts: 'ديون وسلف',
+    business: 'أعمال'
+  };
+
+  let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let defaultRate = parseFloat(localStorage.getItem(RATE_KEY) || '0');
+
+  document.getElementById('tx-date').valueAsDate = new Date();
+  if (defaultRate > 0) {
+    document.getElementById('tx-rate').value = defaultRate;
+    document.getElementById('default-rate').value = defaultRate;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function formatSYP(num) {
+    return (num < 0 ? '-' : '') + Math.round(Math.abs(num)).toLocaleString('en-US') + ' ل.س';
+  }
+  function formatUSD(num) {
+    return (num < 0 ? '-$' : '$') + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function updateUsdPreview() {
+    const syp = parseFloat(document.getElementById('tx-syp').value) || 0;
+    const rate = parseFloat(document.getElementById('tx-rate').value) || 0;
+    const usd = rate > 0 ? syp / rate : 0;
+    document.getElementById('tx-usd-preview').textContent = 'المعادل: ' + formatUSD(usd);
+  }
+  document.getElementById('tx-syp').addEventListener('input', updateUsdPreview);
+  document.getElementById('tx-rate').addEventListener('input', updateUsdPreview);
+
+  function updatePartySuggestions() {
+    const names = [...new Set(transactions.map(t => t.party).filter(Boolean))];
+    document.getElementById('party-suggestions').innerHTML = names.map(n => `<option value="${n}">`).join('');
+  }
+
+  function showPage(page, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    const navButtons = document.querySelectorAll('nav button');
+    navButtons.forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    else {
+      const idx = { home: 0, add: 1, people: 2, statement: 3, settings: 4 }[page] ?? 0;
+      navButtons[idx].classList.add('active');
+    }
+    if (page === 'home') renderHome();
+    if (page === 'people') renderPeople();
+    if (page === 'statement') renderStatement();
+    if (page === 'add') updatePartySuggestions();
+  }
+
+  function resetForm() {
+    document.getElementById('tx-edit-id').value = '';
+    document.getElementById('form-title').textContent = 'تسجيل حركة جديدة';
+    document.getElementById('save-tx-btn').textContent = 'حفظ الحركة';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+    document.getElementById('tx-type').value = 'in';
+    document.getElementById('tx-category').value = 'personal';
+    document.getElementById('tx-syp').value = '';
+    document.getElementById('tx-party').value = '';
+    document.getElementById('tx-note').value = '';
+    document.getElementById('tx-date').valueAsDate = new Date();
+    if (defaultRate > 0) document.getElementById('tx-rate').value = defaultRate;
+    updateUsdPreview();
+  }
+
+  function startEditTransaction(id) {
+    const tx = transactions.find(t => t.id === id);
+    if (!tx) return;
+    document.getElementById('tx-edit-id').value = tx.id;
+    document.getElementById('form-title').textContent = 'تعديل حركة';
+    document.getElementById('save-tx-btn').textContent = 'تحديث الحركة';
+    document.getElementById('cancel-edit-btn').style.display = 'block';
+    document.getElementById('tx-type').value = tx.type;
+    document.getElementById('tx-category').value = tx.category || 'personal';
+    document.getElementById('tx-syp').value = tx.syp;
+    document.getElementById('tx-rate').value = tx.rate;
+    document.getElementById('tx-party').value = tx.party;
+    document.getElementById('tx-date').value = tx.date;
+    document.getElementById('tx-note').value = tx.note || '';
+    updateUsdPreview();
+    showPage('add');
+  }
+
+  function saveTransaction() {
+    const editId = document.getElementById('tx-edit-id').value;
+    const type = document.getElementById('tx-type').value;
+    const category = document.getElementById('tx-category').value;
+    const syp = parseFloat(document.getElementById('tx-syp').value);
+    const rate = parseFloat(document.getElementById('tx-rate').value);
+    const party = document.getElementById('tx-party').value.trim() || 'بدون بيان';
+    const date = document.getElementById('tx-date').value || new Date().toISOString().slice(0,10);
+    const note = document.getElementById('tx-note').value.trim();
+
+    if (!syp || syp <= 0) return showToast('أدخل مبلغاً صحيحاً بالليرة');
+    if (!rate || rate <= 0) return showToast('أدخل سعر صرف الدولار وقت الحركة');
+
+    const usd = syp / rate;
+
+    if (editId) {
+      const idx = transactions.findIndex(t => String(t.id) === String(editId));
+      if (idx !== -1) {
+        transactions[idx] = { ...transactions[idx], type, category, syp, rate, usd, party, date, note };
+      }
+      showToast('تم تحديث الحركة');
+    } else {
+      transactions.unshift({ id: Date.now(), type, category, syp, rate, usd, party, date, note });
+      showToast('تم حفظ الحركة محلياً');
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    defaultRate = rate;
+    localStorage.setItem(RATE_KEY, String(rate));
+    document.getElementById('default-rate').value = rate;
+
+    resetForm();
+    showPage('home');
+  }
+
+  function deleteTransaction(id) {
+    if (!confirm('هل تريد حذف هذه الحركة؟')) return;
+    transactions = transactions.filter(t => t.id !== id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    showToast('تم حذف الحركة');
+    renderHome();
+    renderPeople();
+    renderStatement();
+  }
+
+  function renderTxItem(tx) {
+    const sign = tx.type === 'in' ? '+' : '-';
+    const cls = tx.type === 'in' ? 'text-in' : 'text-out';
+    const catLabel = CATEGORY_LABELS[tx.category || 'personal'];
+    return `
+      <div class="tx-item">
+        <div class="tx-info">
+          <div class="tx-title">${tx.party}<span class="badge">${catLabel}</span></div>
+          <div class="tx-meta">${tx.date} • الصرف: ${Math.round(tx.rate).toLocaleString('en-US')} ل.س${tx.note ? ' • ' + tx.note : ''}</div>
+        </div>
+        <div class="tx-amounts">
+          <div class="tx-syp ${cls}">${sign}${formatSYP(tx.syp)}</div>
+          <div class="tx-usd">${sign}${formatUSD(tx.usd)}</div>
+        </div>
+        <div class="actions-col">
+          <button class="icon-btn" onclick="startEditTransaction(${tx.id})" title="تعديل">✏️</button>
+          <button class="icon-btn" onclick="deleteTransaction(${tx.id})" title="حذف">🗑️</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderHome() {
+    let inSyp = 0, outSyp = 0, inUsd = 0, outUsd = 0;
+    const cat = {
+      personal: { syp: 0, usd: 0 },
+      debts: { syp: 0, usd: 0 },
+      business: { syp: 0, usd: 0 }
+    };
+
+    transactions.forEach(t => {
+      const sign = t.type === 'in' ? 1 : -1;
+      if (t.type === 'in') { inSyp += t.syp; inUsd += t.usd; }
+      else { outSyp += t.syp; outUsd += t.usd; }
+      const c = cat[t.category || 'personal'] || cat.personal;
+      c.syp += sign * t.syp;
+      c.usd += sign * t.usd;
+    });
+
+    document.getElementById('home-in-syp').textContent = formatSYP(inSyp);
+    document.getElementById('home-in-usd').textContent = formatUSD(inUsd);
+    document.getElementById('home-out-syp').textContent = formatSYP(outSyp);
+    document.getElementById('home-out-usd').textContent = formatUSD(outUsd);
+    document.getElementById('home-balance-syp').textContent = formatSYP(inSyp - outSyp);
+    document.getElementById('home-balance-usd').textContent = formatUSD(inUsd - outUsd);
+
+    ['personal', 'debts', 'business'].forEach(key => {
+      document.getElementById(`cat-${key}-syp`).textContent = Math.round(cat[key].syp).toLocaleString('en-US');
+      document.getElementById(`cat-${key}-usd`).textContent = formatUSD(cat[key].usd);
+    });
+
+    const recent = transactions.slice(0, 6);
+    document.getElementById('home-recent').innerHTML = recent.length
+      ? recent.map(renderTxItem).join('')
+      : '<div style="text-align:center;color:#94a3b8;padding:12px;">لا توجد حركات مسجلة بعد</div>';
+  }
+
+  function renderPeople() {
+    const q = (document.getElementById('people-search').value || '').trim().toLowerCase();
+    const map = {};
+
+    transactions.forEach(t => {
+      const key = (t.party || 'بدون بيان').trim();
+      if (!map[key]) map[key] = { name: key, syp: 0, usd: 0, count: 0 };
+      const sign = t.type === 'in' ? 1 : -1;
+      map[key].syp += sign * t.syp;
+      map[key].usd += sign * t.usd;
+      map[key].count += 1;
+    });
+
+    const list = Object.values(map)
+      .filter(p => !q || p.name.toLowerCase().includes(q))
+      .sort((a, b) => Math.abs(b.syp) - Math.abs(a.syp));
+
+    document.getElementById('people-list').innerHTML = list.length
+      ? list.map(p => {
+          const cls = p.syp > 0 ? 'text-in' : (p.syp < 0 ? 'text-out' : '');
+          const status = p.syp > 0 ? 'لك / وارد' : (p.syp < 0 ? 'عليك / صادر' : 'متوازن');
+          return `
+            <div class="person-item">
+              <div class="tx-info">
+                <div class="tx-title">${p.name} <span class="badge">${p.count} حركة</span></div>
+                <div class="tx-meta">${status}</div>
+              </div>
+              <div class="tx-amounts">
+                <div class="tx-syp ${cls}">${formatSYP(p.syp)}</div>
+                <div class="tx-usd">${formatUSD(p.usd)}</div>
+              </div>
+              <button class="small-btn" onclick="openPersonStatement('${p.name.replace(/'/g, "\\'")}')">كشفه</button>
+            </div>
+          `;
+        }).join('')
+      : '<div style="text-align:center;color:#94a3b8;padding:12px;">لا توجد بيانات أشخاص</div>';
+  }
+
+  function openPersonStatement(name) {
+    resetStatementFilters();
+    document.getElementById('filter-text').value = name;
+    showPage('statement');
+  }
+
+  function resetStatementFilters() {
+    document.getElementById('filter-type').value = 'all';
+    document.getElementById('filter-category').value = 'all';
+    document.getElementById('filter-from').value = '';
+    document.getElementById('filter-to').value = '';
+    document.getElementById('filter-text').value = '';
+    renderStatement();
+  }
+
+  function renderStatement() {
+    const fType = document.getElementById('filter-type').value;
+    const fCat = document.getElementById('filter-category').value;
+    const fFrom = document.getElementById('filter-from').value;
+    const fTo = document.getElementById('filter-to').value;
+    const fText = document.getElementById('filter-text').value.trim().toLowerCase();
+
+    const filtered = transactions.filter(t => {
+      if (fType !== 'all' && t.type !== fType) return false;
+      if (fCat !== 'all' && (t.category || 'personal') !== fCat) return false;
+      if (fFrom && t.date < fFrom) return false;
+      if (fTo && t.date > fTo) return false;
+      if (fText && !t.party.toLowerCase().includes(fText) && !(t.note || '').toLowerCase().includes(fText)) return false;
+      return true;
+    });
+
+    let inSyp = 0, outSyp = 0, inUsd = 0, outUsd = 0;
+    filtered.forEach(t => {
+      if (t.type === 'in') { inSyp += t.syp; inUsd += t.usd; }
+      else { outSyp += t.syp; outUsd += t.usd; }
+    });
+
+    const periodText = (fFrom || fTo) ? ` (${fFrom || 'البداية'} ← ${fTo || 'النهاية'})` : '';
+    document.getElementById('statement-summary').innerHTML = `
+      <div style="margin-bottom:4px;"><strong>الفترة:</strong> كل الحركات${periodText} • <strong>العدد:</strong> ${filtered.length}</div>
+      <div><strong>الوارد:</strong> ${formatSYP(inSyp)} (${formatUSD(inUsd)})</div>
+      <div><strong>الصادر:</strong> ${formatSYP(outSyp)} (${formatUSD(outUsd)})</div>
+      <div><strong>الصافي:</strong> ${formatSYP(inSyp - outSyp)} (${formatUSD(inUsd - outUsd)})</div>
+    `;
+
+    
