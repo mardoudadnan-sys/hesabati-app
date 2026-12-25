@@ -124,6 +124,7 @@
       font-weight: 700;
       cursor: pointer;
       margin-top: 10px;
+      touch-action: manipulation;
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
@@ -333,8 +334,8 @@
       <label>ملاحظات (اختياري)</label>
       <textarea id="tx-note" rows="2" placeholder="أي تفاصيل إضافية..."></textarea>
 
-      <button class="btn-primary" id="save-tx-btn" onclick="saveTransaction()">حفظ الحركة</button>
-      <button class="btn-outline" id="cancel-edit-btn" style="display:none;" onclick="resetForm()">إلغاء التعديل</button>
+      <button class="btn-primary" id="save-tx-btn" type="button">حفظ الحركة</button>
+      <button class="btn-outline" id="cancel-edit-btn" type="button" style="display:none;">إلغاء التعديل</button>
     </div>
   </section>
 
@@ -342,7 +343,7 @@
   <section id="page-people" class="page">
     <div class="card">
       <h3 style="margin-top:0;">دفتر الأشخاص وأرصدة الديون</h3>
-      <input type="text" id="people-search" placeholder="ابحث عن شخص أو جهة..." oninput="renderPeople()" />
+      <input type="text" id="people-search" placeholder="ابحث عن شخص أو جهة..." />
       <div id="people-list" style="margin-top:10px;"></div>
     </div>
   </section>
@@ -353,7 +354,7 @@
       <div class="row-2">
         <div>
           <label style="margin-top:0;">النوع</label>
-          <select id="filter-type" onchange="renderStatement()">
+          <select id="filter-type">
             <option value="all">الكل</option>
             <option value="in">وارد فقط</option>
             <option value="out">صادر فقط</option>
@@ -361,7 +362,7 @@
         </div>
         <div>
           <label style="margin-top:0;">التصنيف</label>
-          <select id="filter-category" onchange="renderStatement()">
+          <select id="filter-category">
             <option value="all">كل التصنيفات</option>
             <option value="personal">مصاريف شخصية</option>
             <option value="debts">ديون وسلف</option>
@@ -373,20 +374,20 @@
       <div class="row-2">
         <div>
           <label>من تاريخ</label>
-          <input type="date" id="filter-from" onchange="renderStatement()" />
+          <input type="date" id="filter-from" />
         </div>
         <div>
           <label>إلى تاريخ</label>
-          <input type="date" id="filter-to" onchange="renderStatement()" />
+          <input type="date" id="filter-to" />
         </div>
       </div>
 
       <label>بحث (شخص / بيان / ملاحظة)</label>
-      <input type="text" id="filter-text" placeholder="ابحث..." oninput="renderStatement()" />
+      <input type="text" id="filter-text" placeholder="ابحث..." />
 
       <div class="row-2">
-        <button class="btn-outline" onclick="resetStatementFilters()">مسح الفلاتر</button>
-        <button class="btn-primary" onclick="window.print()">طباعة / حفظ PDF</button>
+        <button class="btn-outline" id="reset-filters-btn" type="button">مسح الفلاتر</button>
+        <button class="btn-primary" id="print-btn" type="button">طباعة / حفظ PDF</button>
       </div>
     </div>
 
@@ -403,34 +404,35 @@
       <h3 style="margin-top:0;">سعر الصرف الافتراضي</h3>
       <label>آخر سعر صرف للدولار (ل.س)</label>
       <input type="number" id="default-rate" placeholder="مثال: 11500" />
-      <button class="btn-primary" onclick="saveDefaultRate()">حفظ سعر الصرف</button>
+      <button class="btn-primary" id="save-rate-btn" type="button">حفظ سعر الصرف</button>
     </div>
 
     <div class="card">
       <h3 style="margin-top:0;">النسخ الاحتياطي (محلي)</h3>
-      <button class="btn-outline" onclick="exportBackup()">تصدير نسخة احتياطية (JSON)</button>
+      <button class="btn-outline" id="export-backup-btn" type="button">تصدير نسخة احتياطية (JSON)</button>
       <label style="margin-top:14px;">استيراد نسخة احتياطية</label>
-      <input type="file" id="import-file" accept=".json" onchange="importBackup(event)" />
+      <input type="file" id="import-file" accept=".json" />
     </div>
 
     <div class="card">
       <h3 style="margin-top:0; color:var(--out);">مسح البيانات</h3>
-      <button class="btn-danger" onclick="clearAllData()">حذف جميع الحركات</button>
+      <button class="btn-danger" id="clear-data-btn" type="button">حذف جميع الحركات</button>
     </div>
   </section>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<nav>
-  <button class="active" onclick="showPage('home', this)"><span class="icon">🏠</span>الرئيسية</button>
-  <button onclick="showPage('add', this)"><span class="icon">➕</span>حركة</button>
-  <button onclick="showPage('people', this)"><span class="icon">👥</span>الأشخاص</button>
-  <button onclick="showPage('statement', this)"><span class="icon">📄</span>الكشف</button>
-  <button onclick="showPage('settings', this)"><span class="icon">⚙️</span>الإعدادات</button>
+<nav id="bottom-nav">
+  <button class="active" data-page="home" type="button"><span class="icon">🏠</span>الرئيسية</button>
+  <button data-page="add" type="button"><span class="icon">➕</span>حركة</button>
+  <button data-page="people" type="button"><span class="icon">👥</span>الأشخاص</button>
+  <button data-page="statement" type="button"><span class="icon">📄</span>الكشف</button>
+  <button data-page="settings" type="button"><span class="icon">⚙️</span>الإعدادات</button>
 </nav>
 
 <script>
+(function () {
   const STORAGE_KEY = 'hesabati_tx_v3';
   const RATE_KEY = 'hesabati_default_rate_v3';
 
@@ -440,28 +442,68 @@
     business: 'أعمال'
   };
 
-  let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-  let defaultRate = parseFloat(localStorage.getItem(RATE_KEY) || '0');
+  function safeGet(key, fallback) {
+    try {
+      const val = localStorage.getItem(key);
+      return val === null ? fallback : val;
+    } catch (_) {
+      return fallback;
+    }
+  }
 
-  document.getElementById('tx-date').valueAsDate = new Date();
+  function safeSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  let transactions = [];
+  try {
+    const parsed = JSON.parse(safeGet(STORAGE_KEY, '[]'));
+    if (Array.isArray(parsed)) transactions = parsed;
+  } catch (_) {
+    transactions = [];
+  }
+
+  let defaultRate = parseFloat(safeGet(RATE_KEY, '0')) || 0;
+
+  const txDateEl = document.getElementById('tx-date');
+  if (txDateEl) txDateEl.valueAsDate = new Date();
   if (defaultRate > 0) {
     document.getElementById('tx-rate').value = defaultRate;
     document.getElementById('default-rate').value = defaultRate;
   }
 
+  let toastTimer = null;
   function showToast(msg) {
     const t = document.getElementById('toast');
+    if (!t) return;
     t.textContent = msg;
     t.classList.add('show');
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
   function formatSYP(num) {
-    return (num < 0 ? '-' : '') + Math.round(Math.abs(num)).toLocaleString('en-US') + ' ل.س';
+    const n = Number(num) || 0;
+    return (n < 0 ? '-' : '') + Math.round(Math.abs(n)).toLocaleString('en-US') + ' ل.س';
   }
+
   function formatUSD(num) {
-    return (num < 0 ? '-$' : '$') + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n = Number(num) || 0;
+    return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function updateUsdPreview() {
@@ -470,24 +512,22 @@
     const usd = rate > 0 ? syp / rate : 0;
     document.getElementById('tx-usd-preview').textContent = 'المعادل: ' + formatUSD(usd);
   }
-  document.getElementById('tx-syp').addEventListener('input', updateUsdPreview);
-  document.getElementById('tx-rate').addEventListener('input', updateUsdPreview);
 
   function updatePartySuggestions() {
     const names = [...new Set(transactions.map(t => t.party).filter(Boolean))];
-    document.getElementById('party-suggestions').innerHTML = names.map(n => `<option value="${n}">`).join('');
+    document.getElementById('party-suggestions').innerHTML =
+      names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
   }
 
-  function showPage(page, btn) {
+  function showPage(page) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    document.getElementById('page-' + page).classList.add('active');
-    const navButtons = document.querySelectorAll('nav button');
-    navButtons.forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    else {
-      const idx = { home: 0, add: 1, people: 2, statement: 3, settings: 4 }[page] ?? 0;
-      navButtons[idx].classList.add('active');
-    }
+    const target = document.getElementById('page-' + page);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('#bottom-nav button').forEach(b => {
+      b.classList.toggle('active', b.dataset.page === page);
+    });
+
     if (page === 'home') renderHome();
     if (page === 'people') renderPeople();
     if (page === 'statement') renderStatement();
@@ -510,7 +550,7 @@
   }
 
   function startEditTransaction(id) {
-    const tx = transactions.find(t => t.id === id);
+    const tx = transactions.find(t => String(t.id) === String(id));
     if (!tx) return;
     document.getElementById('tx-edit-id').value = tx.id;
     document.getElementById('form-title').textContent = 'تعديل حركة';
@@ -534,7 +574,7 @@
     const syp = parseFloat(document.getElementById('tx-syp').value);
     const rate = parseFloat(document.getElementById('tx-rate').value);
     const party = document.getElementById('tx-party').value.trim() || 'بدون بيان';
-    const date = document.getElementById('tx-date').value || new Date().toISOString().slice(0,10);
+    const date = document.getElementById('tx-date').value || new Date().toISOString().slice(0, 10);
     const note = document.getElementById('tx-note').value.trim();
 
     if (!syp || syp <= 0) return showToast('أدخل مبلغاً صحيحاً بالليرة');
@@ -553,9 +593,9 @@
       showToast('تم حفظ الحركة محلياً');
     }
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    safeSet(STORAGE_KEY, JSON.stringify(transactions));
     defaultRate = rate;
-    localStorage.setItem(RATE_KEY, String(rate));
+    safeSet(RATE_KEY, String(rate));
     document.getElementById('default-rate').value = rate;
 
     resetForm();
@@ -564,8 +604,8 @@
 
   function deleteTransaction(id) {
     if (!confirm('هل تريد حذف هذه الحركة؟')) return;
-    transactions = transactions.filter(t => t.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    transactions = transactions.filter(t => String(t.id) !== String(id));
+    safeSet(STORAGE_KEY, JSON.stringify(transactions));
     showToast('تم حذف الحركة');
     renderHome();
     renderPeople();
@@ -575,23 +615,36 @@
   function renderTxItem(tx) {
     const sign = tx.type === 'in' ? '+' : '-';
     const cls = tx.type === 'in' ? 'text-in' : 'text-out';
-    const catLabel = CATEGORY_LABELS[tx.category || 'personal'];
+    const catLabel = CATEGORY_LABELS[tx.category || 'personal'] || 'مصاريف شخصية';
     return `
       <div class="tx-item">
         <div class="tx-info">
-          <div class="tx-title">${tx.party}<span class="badge">${catLabel}</span></div>
-          <div class="tx-meta">${tx.date} • الصرف: ${Math.round(tx.rate).toLocaleString('en-US')} ل.س${tx.note ? ' • ' + tx.note : ''}</div>
+          <div class="tx-title">${escapeHtml(tx.party)}<span class="badge">${escapeHtml(catLabel)}</span></div>
+          <div class="tx-meta">${escapeHtml(tx.date)} • الصرف: ${Math.round(Number(tx.rate) || 0).toLocaleString('en-US')} ل.س${tx.note ? ' • ' + escapeHtml(tx.note) : ''}</div>
         </div>
         <div class="tx-amounts">
           <div class="tx-syp ${cls}">${sign}${formatSYP(tx.syp)}</div>
           <div class="tx-usd">${sign}${formatUSD(tx.usd)}</div>
         </div>
         <div class="actions-col">
-          <button class="icon-btn" onclick="startEditTransaction(${tx.id})" title="تعديل">✏️</button>
-          <button class="icon-btn" onclick="deleteTransaction(${tx.id})" title="حذف">🗑️</button>
+          <button class="icon-btn" type="button" data-action="edit" data-id="${escapeHtml(tx.id)}" title="تعديل">✏️</button>
+          <button class="icon-btn" type="button" data-action="delete" data-id="${escapeHtml(tx.id)}" title="حذف">🗑️</button>
         </div>
       </div>
     `;
+  }
+
+  function bindTxListEvents(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el || el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'edit') startEditTransaction(id);
+      if (btn.dataset.action === 'delete') deleteTransaction(id);
+    });
   }
 
   function renderHome() {
@@ -604,11 +657,13 @@
 
     transactions.forEach(t => {
       const sign = t.type === 'in' ? 1 : -1;
-      if (t.type === 'in') { inSyp += t.syp; inUsd += t.usd; }
-      else { outSyp += t.syp; outUsd += t.usd; }
+      const syp = Number(t.syp) || 0;
+      const usd = Number(t.usd) || 0;
+      if (t.type === 'in') { inSyp += syp; inUsd += usd; }
+      else { outSyp += syp; outUsd += usd; }
       const c = cat[t.category || 'personal'] || cat.personal;
-      c.syp += sign * t.syp;
-      c.usd += sign * t.usd;
+      c.syp += sign * syp;
+      c.usd += sign * usd;
     });
 
     document.getElementById('home-in-syp').textContent = formatSYP(inSyp);
@@ -637,8 +692,8 @@
       const key = (t.party || 'بدون بيان').trim();
       if (!map[key]) map[key] = { name: key, syp: 0, usd: 0, count: 0 };
       const sign = t.type === 'in' ? 1 : -1;
-      map[key].syp += sign * t.syp;
-      map[key].usd += sign * t.usd;
+      map[key].syp += sign * (Number(t.syp) || 0);
+      map[key].usd += sign * (Number(t.usd) || 0);
       map[key].count += 1;
     });
 
@@ -653,24 +708,18 @@
           return `
             <div class="person-item">
               <div class="tx-info">
-                <div class="tx-title">${p.name} <span class="badge">${p.count} حركة</span></div>
+                <div class="tx-title">${escapeHtml(p.name)} <span class="badge">${p.count} حركة</span></div>
                 <div class="tx-meta">${status}</div>
               </div>
               <div class="tx-amounts">
                 <div class="tx-syp ${cls}">${formatSYP(p.syp)}</div>
                 <div class="tx-usd">${formatUSD(p.usd)}</div>
               </div>
-              <button class="small-btn" onclick="openPersonStatement('${p.name.replace(/'/g, "\\'")}')">كشفه</button>
+              <button class="small-btn" type="button" data-person="${escapeHtml(p.name)}">كشفه</button>
             </div>
           `;
         }).join('')
       : '<div style="text-align:center;color:#94a3b8;padding:12px;">لا توجد بيانات أشخاص</div>';
-  }
-
-  function openPersonStatement(name) {
-    resetStatementFilters();
-    document.getElementById('filter-text').value = name;
-    showPage('statement');
   }
 
   function resetStatementFilters() {
@@ -694,22 +743,120 @@
       if (fCat !== 'all' && (t.category || 'personal') !== fCat) return false;
       if (fFrom && t.date < fFrom) return false;
       if (fTo && t.date > fTo) return false;
-      if (fText && !t.party.toLowerCase().includes(fText) && !(t.note || '').toLowerCase().includes(fText)) return false;
+      if (fText && !String(t.party || '').toLowerCase().includes(fText) && !String(t.note || '').toLowerCase().includes(fText)) return false;
       return true;
     });
 
     let inSyp = 0, outSyp = 0, inUsd = 0, outUsd = 0;
     filtered.forEach(t => {
-      if (t.type === 'in') { inSyp += t.syp; inUsd += t.usd; }
-      else { outSyp += t.syp; outUsd += t.usd; }
+      if (t.type === 'in') { inSyp += Number(t.syp) || 0; inUsd += Number(t.usd) || 0; }
+      else { outSyp += Number(t.syp) || 0; outUsd += Number(t.usd) || 0; }
     });
 
     const periodText = (fFrom || fTo) ? ` (${fFrom || 'البداية'} ← ${fTo || 'النهاية'})` : '';
     document.getElementById('statement-summary').innerHTML = `
-      <div style="margin-bottom:4px;"><strong>الفترة:</strong> كل الحركات${periodText} • <strong>العدد:</strong> ${filtered.length}</div>
+      <div style="margin-bottom:4px;"><strong>الفترة:</strong> كل الحركات${escapeHtml(periodText)} • <strong>العدد:</strong> ${filtered.length}</div>
       <div><strong>الوارد:</strong> ${formatSYP(inSyp)} (${formatUSD(inUsd)})</div>
       <div><strong>الصادر:</strong> ${formatSYP(outSyp)} (${formatUSD(outUsd)})</div>
       <div><strong>الصافي:</strong> ${formatSYP(inSyp - outSyp)} (${formatUSD(inUsd - outUsd)})</div>
     `;
 
-    
+    document.getElementById('statement-list').innerHTML = filtered.length
+      ? filtered.map(renderTxItem).join('')
+      : '<div style="text-align:center;color:#94a3b8;padding:12px;">لا توجد نتائج مطابقة</div>';
+  }
+
+  // ربط الأحداث
+  document.getElementById('bottom-nav').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-page]');
+    if (btn) showPage(btn.dataset.page);
+  });
+
+  document.getElementById('tx-syp').addEventListener('input', updateUsdPreview);
+  document.getElementById('tx-rate').addEventListener('input', updateUsdPreview);
+  document.getElementById('save-tx-btn').addEventListener('click', saveTransaction);
+  document.getElementById('cancel-edit-btn').addEventListener('click', resetForm);
+
+  document.getElementById('people-search').addEventListener('input', renderPeople);
+  document.getElementById('people-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-person]');
+    if (!btn) return;
+    resetStatementFilters();
+    document.getElementById('filter-text').value = btn.dataset.person;
+    showPage('statement');
+  });
+
+  ['filter-type', 'filter-category', 'filter-from', 'filter-to'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderStatement);
+  });
+  document.getElementById('filter-text').addEventListener('input', renderStatement);
+  document.getElementById('reset-filters-btn').addEventListener('click', resetStatementFilters);
+  document.getElementById('print-btn').addEventListener('click', () => window.print());
+
+  document.getElementById('save-rate-btn').addEventListener('click', () => {
+    const r = parseFloat(document.getElementById('default-rate').value);
+    if (!r || r <= 0) return showToast('أدخل سعر صرف صحيح');
+    defaultRate = r;
+    safeSet(RATE_KEY, String(r));
+    if (!document.getElementById('tx-edit-id').value) {
+      document.getElementById('tx-rate').value = r;
+      updateUsdPreview();
+    }
+    showToast('تم حفظ سعر الصرف الافتراضي');
+  });
+
+  document.getElementById('export-backup-btn').addEventListener('click', () => {
+    const data = JSON.stringify({ transactions, defaultRate }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hesabati_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('تم تصدير النسخة الاحتياطية');
+  });
+
+  document.getElementById('import-file').addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && Array.isArray(parsed.transactions)) {
+          transactions = parsed.transactions;
+          safeSet(STORAGE_KEY, JSON.stringify(transactions));
+          if (parsed.defaultRate) {
+            defaultRate = Number(parsed.defaultRate) || defaultRate;
+            safeSet(RATE_KEY, String(defaultRate));
+            document.getElementById('default-rate').value = defaultRate;
+          }
+          renderHome();
+          showToast('تمت استعادة النسخة الاحتياطية');
+        } else {
+          showToast('ملف النسخة الاحتياطية غير صالح');
+        }
+      } catch (_) {
+        showToast('حدث خطأ أثناء قراءة الملف');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('clear-data-btn').addEventListener('click', () => {
+    if (!confirm('هل أنت متأكد من حذف جميع الحركات نهائياً؟ يُنصح بأخذ نسخة احتياطية أولاً.')) return;
+    transactions = [];
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    resetForm();
+    renderHome();
+    showToast('تم مسح جميع البيانات');
+  });
+
+  bindTxListEvents('home-recent');
+  bindTxListEvents('statement-list');
+  renderHome();
+})();
+</script>
+</body>
+</html>
