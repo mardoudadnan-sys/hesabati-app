@@ -16,67 +16,133 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Initialize Capacitor Android project
+      - name: Prepare Android SDK environment
         run: |
-          mkdir -p android-wrapper/www
-          cat << 'EOF' > android-wrapper/www/index.html
-          <!doctype html>
-          <html lang="ar" dir="rtl">
-            <head>
-              <meta charset="utf-8" />
-              <meta http-equiv="refresh" content="0;url=https://mardoudadnan-sys.github.io/hesabati-app/" />
-              <title>حساباتي</title>
-            </head>
-            <body>
-              <script>window.location.replace("https://mardoudadnan-sys.github.io/hesabati-app/");</script>
-            </body>
-          </html>
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          if [ ! -d "$SDK_ROOT/cmdline-tools" ]; then
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+            unzip -q /tmp/cmdtools.zip -d "$SDK_ROOT/cmdline-tools"
+            mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Create minimal Android WebView project
+        run: |
+          set -e
+          mkdir -p apk-src/app/src/main/java/com/mardoudadnan/hesabati
+          mkdir -p apk-src/app/src/main/res/values
+          mkdir -p apk-src/app/src/main/res/mipmap-mdpi apk-src/app/src/main/res/mipmap-hdpi apk-src/app/src/main/res/mipmap-xhdpi apk-src/app/src/main/res/mipmap-xxhdpi apk-src/app/src/main/res/mipmap-xxxhdpi
+
+          cat << 'EOF' > apk-src/settings.gradle
+          rootProject.name = "Hesabati"
+          include ':app'
           EOF
 
-          cat << 'EOF' > android-wrapper/package.json
-          {
-            "name": "hesabati-wrapper",
-            "version": "1.0.0",
-            "private": true
+          cat << 'EOF' > apk-src/build.gradle
+          buildscript {
+            repositories { google(); mavenCentral() }
+            dependencies { classpath 'com.android.tools.build:gradle:8.5.2' }
+          }
+          allprojects {
+            repositories { google(); mavenCentral() }
           }
           EOF
 
-          cd android-wrapper
-          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cat << 'EOF' > apk-src/app/build.gradle
+          plugins { id 'com.android.application' }
+          android {
+            namespace "com.mardoudadnan.hesabati"
+            compileSdk 34
+            defaultConfig {
+              applicationId "com.mardoudadnan.hesabati"
+              minSdk 23
+              targetSdk 34
+              versionCode 1
+              versionName "1.0"
+            }
+            buildTypes {
+              release { minifyEnabled false }
+              debug { minifyEnabled false }
+            }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+          }
+          dependencies {
+            implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          EOF
 
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.mardoudadnan.hesabati",
-            "appName": "حساباتي",
-            "webDir": "www",
-            "server": {
-              "url": "https://mardoudadnan-sys.github.io/hesabati-app/",
-              "cleartext": false
+          cat << 'EOF' > apk-src/app/src/main/res/values/strings.xml
+          <resources>
+            <string name="app_name">حساباتي</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > apk-src/app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application
+              android:label="@string/app_name"
+              android:icon="@mipmap/ic_launcher"
+              android:roundIcon="@mipmap/ic_launcher_round"
+              android:usesCleartextTraffic="false"
+              android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > apk-src/app/src/main/java/com/mardoudadnan/hesabati/MainActivity.java
+          package com.mardoudadnan.hesabati;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import androidx.appcompat.app.AppCompatActivity;
+
+          public class MainActivity extends AppCompatActivity {
+            private WebView webView;
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              webView = new WebView(this);
+              setContentView(webView);
+              WebSettings s = webView.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);
+              webView.setWebViewClient(new WebViewClient());
+              webView.loadUrl("https://mardoudadnan-sys.github.io/hesabati-app/");
+            }
+            @Override
+            public void onBackPressed() {
+              if (webView != null && webView.canGoBack()) webView.goBack();
+              else super.onBackPressed();
             }
           }
           EOF
 
-          npx cap add android
-
-      - name: Generate and replace app launcher icons (Python PNG)
-        run: |
           python3 - << 'EOF'
           import os, struct, zlib
-
           def make_png(size, rgba):
               raw = bytearray()
               r, g, b, a = rgba
@@ -89,44 +155,33 @@ jobs:
               ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
               idat = zlib.compress(bytes(raw), level=9)
               return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
-
-          res_dir = "android-wrapper/android/app/src/main/res"
-          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          if os.path.isdir(anydpi):
-              for f in os.listdir(anydpi):
-                  os.remove(os.path.join(anydpi, f))
-              os.rmdir(anydpi)
-
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
-          # لون أخضر حساباتي (#0f766e)
           rgba = (0x0f, 0x76, 0x6e, 0xff)
-          for density, sz in sizes.items():
-              d = os.path.join(res_dir, f"mipmap-{density}")
-              os.makedirs(d, exist_ok=True)
+          for d, sz in sizes.items():
+              p = f"apk-src/app/src/main/res/mipmap-{d}"
               png = make_png(sz, rgba)
-              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-                  with open(os.path.join(d, name), "wb") as fp:
-                      fp.write(png)
+              for fn in ("ic_launcher.png", "ic_launcher_round.png"):
+                  with open(os.path.join(p, fn), "wb") as f:
+                      f.write(png)
           EOF
 
-      - name: Set Arabic app name
+      - name: Build Debug APK with Gradle
         run: |
-          STRINGS_FILE="android-wrapper/android/app/src/main/res/values/strings.xml"
-          if [ -f "$STRINGS_FILE" ]; then
-            sed -i 's/<string name="app_name">.*<\/string>/<string name="app_name">حساباتي<\/string>/' "$STRINGS_FILE"
-            sed -i 's/<string name="title_activity_main">.*<\/string>/<string name="title_activity_main">حساباتي<\/string>/' "$STRINGS_FILE"
+          set -e
+          cd apk-src
+          if command -v gradle >/dev/null 2>&1; then
+            gradle assembleDebug --no-daemon
+          else
+            GRADLE_VER="8.7"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp/gradle
+            /tmp/gradle/gradle-${GRADLE_VER}/bin/gradle assembleDebug --no-daemon
           fi
-
-      - name: Build Debug APK
-        run: |
-          cd android-wrapper/android
-          chmod +x gradlew
-          ./gradlew assembleDebug
 
       - name: Prepare APK artifact
         run: |
           mkdir -p release-apk
-          cp android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk release-apk/hesabati.apk
+          cp apk-src/app/build/outputs/apk/debug/app-debug.apk release-apk/hesabati.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
